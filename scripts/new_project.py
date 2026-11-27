@@ -26,7 +26,7 @@ WORK_ID = re.compile(r"[a-z0-9][a-z0-9-]*")
 
 # 复制进 workflow/ 的规范、工具、模板与示例。
 WORKFLOW_ENTRIES = [
-    "AGENTS.md", "STRUCTURE.md", "AGENT_TASKS.md", "README.md", "CHANGELOG.md", "SOURCE_MAP.md",
+    "AGENTS.md", "STRUCTURE.md", "AGENT_TASKS.md", "README.md", "README.en.md", "CHANGELOG.md", "SOURCE_MAP.md",
     "LICENSE",
     "translation", "digitization", "glossary", "book", "scripts", "examples",
 ]

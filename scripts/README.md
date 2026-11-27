@@ -50,6 +50,13 @@ python3 scripts/glossary_io.py import glossary-export.json glossary/
 
 `import` 把词条追加到术语目录中与 `collection` 同名的表，表不存在时新建。词条写为 `provisional`，依 [术语表规则](../glossary/GLOSSARY_RULES.md) 等待 Owner 审定；`--approved` 写为 `approved`，只在 Owner 明确批准这些词条作为本项目权威时使用。输入有未知字段、字段无效或重复，或同一表中已有相同 `id` 时，不写入任何文件；`--skip-existing` 跳过已有 `id` 的词条。输入文件为 `-` 时读取标准输入。成功时不输出；`-n` 逐行列出将写入的 `collection/id`。
 
+交换格式与小组网站发布的 [glossary.json](https://ilyenkov.cn/glossary.json) 相同。例如在翻译项目中导入小组已审定的术语（导入后仍写为 `provisional`，是否采用由 Owner 决定）：
+
+```bash
+curl -o tmp/glossary.json --create-dirs https://ilyenkov.cn/glossary.json
+python3 workflow/scripts/glossary_io.py import tmp/glossary.json glossary/
+```
+
 ## DJVU 文本层
 
 先读 [`DJVU_TEXT_LAYER_WORKFLOW.md`](../digitization/DJVU_TEXT_LAYER_WORKFLOW.md)。
