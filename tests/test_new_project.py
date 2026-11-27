@@ -54,7 +54,7 @@ class NewProjectTests(unittest.TestCase):
         result = self.article(project)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.outside_workflow(project), {
-            Path('AGENTS.md'), Path('CLAUDE.md'), Path('.gitignore'),
+            Path('AGENTS.md'), Path('.gitignore'),
             Path('glossary/glossary.json'), Path('glossary/terms.json'),
             Path('source/example-article.md'),
             Path('translation/example-article/work.json'),
@@ -72,7 +72,7 @@ class NewProjectTests(unittest.TestCase):
                                '--year', '2026', '--source-edition', '教学示例')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.outside_workflow(project), {
-            Path('AGENTS.md'), Path('CLAUDE.md'), Path('.gitignore'),
+            Path('AGENTS.md'), Path('.gitignore'),
             Path('glossary/glossary.json'), Path('glossary/terms.json'),
             Path('source/example-book/work.json'),
         })
@@ -94,7 +94,6 @@ class NewProjectTests(unittest.TestCase):
     def test_agent_entry_points_to_bundled_workflow(self):
         project = self.base / 'proj'
         self.assertEqual(self.article(project).returncode, 0)
-        self.assertEqual((project / 'CLAUDE.md').read_text(), '@AGENTS.md\n')
         agents = (project / 'AGENTS.md').read_text()
         self.assertIn('workflow/AGENTS.md', agents)
         for rel in ('AGENTS.md', 'STRUCTURE.md', 'AGENT_TASKS.md', 'LICENSE',

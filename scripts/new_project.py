@@ -4,7 +4,7 @@
     new_project.py article 项目目录 --work-id ID --title 题名 [--source 原文.md]
     new_project.py book    项目目录 --work-id ID --title 题名
 
-新项目写入 AGENTS.md、CLAUDE.md、.gitignore、空术语表和 workflow/ 规范副本；已有项目只加入作品。
+新项目写入 AGENTS.md、.gitignore、空术语表和 workflow/ 规范副本；已有项目只加入作品。
 文章写 translation/ID/work.json（及 source/ID.md），书籍写 source/ID/work.json。
 目标已存在时不写入任何文件。成功时不输出；-n 列出将写入的文件。
 """
@@ -69,7 +69,6 @@ PROJECT_AGENTS = """\
 本项目是独立的 Git 仓库，主分支为 `main`。书籍翻译与统稿的分支、提交与合并依规范在本仓库执行；其他工作在 Owner 明确要求时提交。
 """
 
-PROJECT_CLAUDE = "@AGENTS.md\n"
 
 PROJECT_GITIGNORE = """\
 # 本地底本与临时文件
@@ -163,7 +162,6 @@ def plan(args: argparse.Namespace, project: Path) -> list[tuple[Path, object]]:
     if new:
         items += [
             (project / "AGENTS.md", PROJECT_AGENTS),
-            (project / "CLAUDE.md", PROJECT_CLAUDE),
             (project / ".gitignore", PROJECT_GITIGNORE),
             (project / "glossary" / "glossary.json", "[]\n"),
             (project / "glossary" / "terms.json", "[]\n"),

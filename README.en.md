@@ -4,70 +4,101 @@
 
 [中文](README.md) | English
 
-An agent-assisted workflow for translating and typesetting philosophical works—taking foreign-language source texts through digitization, translation, independent review, consolidation, and camera-ready PDF production. Developed by the Chinese Ilyenkov Group from Russian-to-Chinese philosophical translation practice.
+An agent-assisted workflow for publication- and research-grade translation and typesetting of philosophical and humanities texts, distilled from the Chinese Ilyenkov Group's Russian-to-Chinese practice. Using plain-text specifications, isolated agent sessions, and small single-purpose CLI tools, it takes foreign-language sources (web pages, e-books, native PDFs, scanned PDFs, DJVU) to traceable, camera-ready Chinese translations and PDFs.
 
-This repository provides specifications, role boundaries, and helper scripts. **It does not bundle translation models or an automated orchestrator.** You run tasks step by step with a local agent (such as Claude Code or Codex), keeping source texts, translations, glossaries, and review records in your own separate project directory.
+Passing a long philosophical work straight to an LLM breaks down quickly: terminology drifts, OCR or layout errors leak into the translation, passages get skipped, and an AI reviewing its own draft misses its own blind spots. This workflow splits the pipeline along Unix lines—**one job per step, plain-text interfaces, composable tools**:
+
+- **Who it is for**: Translators, researchers, and reading groups who need reproducible, auditable, publication-grade output (built for Russian-to-Chinese, with an English-to-Chinese patch included, and a core workflow adaptable to other language pairs).
+- **Who it is not for**: If you only want a five-minute gist of an article, a direct chat prompt is faster.
+- **Boundaries**: Specifications and standalone scripts only—no bundled model, no vendor lock-in, and no automated orchestrator. The detailed specs are meant for your local agent to read on demand; humans assign steps and make decisions.
 
 > [!NOTE]
-> The detailed workflow specifications and example texts in this repository are currently written in Chinese. Local agents can read them directly and collaborate with you in English.
+> The detailed specification files and examples in this repository are currently written in Chinese. Local agents can read them directly and collaborate with you in English.
 
-## Workflow & Roles
+## Design & How It Works
 
-| Stage | What happens | Output |
+### 1. Template Repo vs. Standalone Project
+
+This repository is a read-only **specification and tool template**. Each translation lives in its own directory outside this repo, holding its own sources, translations, glossaries, and Git history. Project initialization copies a fixed snapshot of the workflow into the project, so later updates here never break work in progress.
+
+### 2. Plain-Text Pipeline: Blind Review & Human Adjudication
+
+Each step does one thing and stops:
+
+1. **Translate (Operator)**: The agent translates, self-checks, logs open questions, source anomalies, and candidate terms in a plain-text handoff file, and stops.
+2. **Review (separate Reviewer session)**: Open a fresh session that never participated in translation. It blind-reviews the source and translation before reading the handoff, then does a targeted pass—eliminating self-confirmation bias.
+3. **Adjudicate & finalize (Owner)**: Only the human Owner decides contested renderings, source issues, and authoritative terminology; the reviewer then applies those decisions and finalizes.
+
+Sources, translations, handoffs, review notes, and glossaries are all plain Markdown or JSON tracked in Git.
+
+### 3. Two Tracks
+
+| Aspect | Single Article (Light track — start here) | Full Book (Five-stage track) |
 | --- | --- | --- |
-| 1. Digitization | Convert digital text, native PDF, scanned PDF, or DJVU into verified Markdown | Verified source text |
-| 2. Preprocessing | Split books into units, assign `block-id`s, and organize translation groups/batches | Unit files, batch plan |
-| 3. Translation & Review | Operator translates & hands off → Reviewer blind-reviews & targeted-reviews → Owner adjudicates → Finalization | Finalized translation, handoff & adjudication records |
-| 4. Consolidation | After all book batches finish, check terminology and style consistency across the whole book | Consolidation record |
-| 5. Typesetting | Convert finalized Markdown to LaTeX, compile, and inspect proofs | Typeset PDF |
+| Scope | Papers, essays, standalone articles | Monographs, collections, multi-chapter books |
+| Pipeline | Digitization (if needed) → Translation → Independent Review → Finalization | 1. Digitization → 2. Unit splitting & batching → 3. Batch translation & review → 4. Consolidation → 5. LaTeX typesetting |
+| Workflow | No unit splitting or branches; one handoff file covers the whole run | Batch-by-batch Git branches with stable paragraph IDs and book-wide terminology consistency |
 
-Single articles skip stages 2 and 4, using a single `handoff.md` without branches or batches. Books are translated and reviewed batch by batch on Git branches.
+## What's Included
 
-The workflow follows three core principles—**one step at a time, independent review, and human decisions**:
-
-- **Operator (Agent)**: Prepares sources, translates, self-checks, and logs open questions and provisional terms in the handoff.
-- **Reviewer (Separate Agent Session)**: Runs in a fresh session that did not participate in translation; completes a blind review before reading the handoff, then runs a targeted review and finalizes after adjudication.
-- **Owner (Human)**: Assigns and authorizes each step, adjudicates difficult renderings, source issues, and authoritative (`approved`) terminology, and approves final text.
+- **Specifications**: Rules for digitization, preprocessing, translation, review, punctuation, terminology, consolidation, and typesetting—indexed by [AGENTS.md](AGENTS.md) for agents to load per step.
+- **Small Python tools** (single-purpose and independently runnable; see [scripts/README.md](scripts/README.md)):
+  - `new_project.py`: Scaffolds a standalone article or book project outside this repository;
+  - `glossary_io.py`: Converts glossaries to and from a standard exchange format;
+  - `pdf_object_audit.py` / `djvu_text_layer.py`: Object-level native PDF auditing and DJVU text-layer extraction/reconstruction;
+  - `md_to_latex.py` / `build_book.py`: Converts a defined Markdown subset to LaTeX and checks XeLaTeX proofs.
 
 ## Quick Start
 
-Requires a local agent (such as Claude Code or Codex), Git, and Python 3. Version details and optional external dependencies (XeLaTeX, Poppler, DjVuLibre, uv, etc.) are listed in [scripts/README.md](scripts/README.md).
+Minimum requirements: **any local agent with file and shell access, Git, and Python 3**. Optional tools (XeLaTeX, Poppler, DjVuLibre, uv) are only needed when handling DJVU files, auditing native PDFs, or typesetting books.
 
-1. **Clone the workflow and start your agent**
+1. **Clone the repository and start your local agent**
 
 ```bash
 git clone https://github.com/hoshF/ilyenkov-translation-workflow.git
 cd ilyenkov-translation-workflow
-claude    # or codex
 ```
 
-2. **Ask the agent to explain the workflow and plan your steps**
+Launch your local agent in the repository root.
+
+2. **Inspect the workflow and plan your steps**
+
+Send this prompt (replacing the placeholder):
 
 ```text
 Read AGENTS.md and explain this workflow in English, then suggest the steps from digitization to typesetting for <my source: file or format>. Do not create any files yet.
 ```
 
-3. **Create a standalone translation project and assign one step at a time**
+3. **Create a standalone project and run one step at a time**
 
-Initialize a project outside this repository (the setup script copies a fixed snapshot of the workflow into `workflow/` so later updates do not affect in-progress projects), then work inside the new project using [AGENT_TASKS.md](AGENT_TASKS.md) one step per turn. Open a separate session for review.
+Initialize your project outside this repository using [AGENT_TASKS.md](AGENT_TASKS.md), then work inside the new project one prompt per step (opening a fresh session for review).
 
-To try the workflow on sample materials first, see the [article example](examples/article/README.md) and the [minimal book example](examples/minimal/README.md).
+To test the workflow without bringing your own source, try the [article example](examples/article/README.md) or the [minimal book example](examples/minimal/README.md).
 
-## Documentation
+## Further Reading
 
-All linked specification files below are in Chinese.
+**Start here** (linked documents are in Chinese):
 
-| Area | Documents |
+- [AGENT_TASKS.md](AGENT_TASKS.md) — One-line prompts for each stage
+- [examples/article/README.md](examples/article/README.md) · [examples/minimal/README.md](examples/minimal/README.md) — Single-article and two-batch book walkthroughs
+- [STRUCTURE.md](STRUCTURE.md) — Project layout, file roles, and source-to-translation mapping
+- [scripts/README.md](scripts/README.md) — CLI tools, glossary import/export, and external dependencies
+- [AGENTS.md](AGENTS.md) — Agent boundaries, spec index, and Git rules
+
+<details>
+<summary>Full stage-by-stage specifications (loaded by agents on demand)</summary>
+
+| Stage | Specifications |
 | --- | --- |
-| Entry & Examples | [Task Prompts](AGENT_TASKS.md) · [Article Example](examples/article/README.md) · [Book Example](examples/minimal/README.md) |
 | Digitization | [Digital Text](digitization/EXISTING_DIGITAL_TEXT_WORKFLOW.md) · [Native PDF](digitization/DIGITAL_PDF_RECONSTRUCTION_WORKFLOW.md) · [Scanned PDF](digitization/SCAN_DIGITIZATION_WORKFLOW.md) · [DJVU](digitization/DJVU_TEXT_LAYER_WORKFLOW.md) |
 | Preprocessing | [Book Preprocessing](digitization/BOOK_PREPROCESSING.md) · [Translation Preprocessing](digitization/TRANSLATION_PREPROCESSING.md) |
 | Translation & Review | [Article Workflow](translation/ARTICLE_TRANSLATION_WORKFLOW.md) · [Book Workflow](translation/TRANSLATION_WORKFLOW.md) · [Operator Guide](translation/TRANSLATION_STYLE.md) · [Reviewer Guide](translation/REVIEW_STYLE.md) · [Punctuation](translation/PUNCTUATION.md) · [Glossary Rules](glossary/GLOSSARY_RULES.md) · [EN→ZH Patch](translation/EN_ZH_PATCH.md) |
 | Consolidation & Typesetting | [Consolidation](translation/CONSOLIDATION.md) · [Review Notes](translation/REVIEW_NOTES.md) · [Typesetting Guide](book/TYPESETTING.md) |
-| Core Rules & Tools | [AGENTS.md](AGENTS.md) (permissions & Git) · [STRUCTURE.md](STRUCTURE.md) (project layout) · [scripts/README.md](scripts/README.md) (scripts & glossary import/export) |
+
+</details>
 
 ## License & Maintenance
 
-This repository is a curated, standalone public release maintained by the Chinese Ilyenkov Group based on ongoing translation projects. See [SOURCE_MAP.md](SOURCE_MAP.md) for provenance and sync rules, and [CHANGELOG.md](CHANGELOG.md) for release history. Issues and suggestions are welcome.
+Maintained by the Chinese Ilyenkov Group. See [SOURCE_MAP.md](SOURCE_MAP.md) for provenance and sync rules, and [CHANGELOG.md](CHANGELOG.md) for release history.
 
 Released under the [MIT License](LICENSE). The license does not cover users' source texts, translations, third-party dependencies, or fonts.
